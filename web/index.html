@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>갓생 저금통</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>⏰ 갓생 저금통 <small>늦잠 벌금이 저축이 된다</small></h1>
+    <div class="conn">
+      <span id="connState" class="badge off">연결 안 됨</span>
+      <button id="btnConnect">아두이노 연결</button>
+    </div>
+  </header>
+
+  <p id="unsupported" class="warn hidden">
+    이 브라우저는 Web Serial을 지원하지 않아요. 크롬(Chrome)이나 엣지(Edge)로 열어주세요.
+  </p>
+
+  <main>
+    <!-- 시계와 알람 -->
+    <section class="card">
+      <h2>시계 · 알람</h2>
+      <div class="clock" id="clockText">--:--:--</div>
+      <div class="state-line">상태: <b id="stateText">-</b></div>
+
+      <label for="inpAlarm">알람 시각</label>
+      <div class="row">
+        <input id="inpAlarm" type="time" value="07:00">
+        <button id="btnAlarm" class="primary">설정</button>
+        <button id="btnAlarmOff">끄기</button>
+      </div>
+      <p id="errAlarm" class="field-err"></p>
+      <p class="hint">현재 알람: <b id="alarmText">없음</b> (10분 전부터 일출 조명)</p>
+
+      <button id="btnTest">🔔 지금 알람 테스트 (시연용, 짧게)</button>
+    </section>
+
+    <!-- 저축 -->
+    <section class="card">
+      <h2>저축</h2>
+      <div class="money">
+        <span id="savedText">0</span>원 <small>/ 목표 <span id="goalText">0</span>원</small>
+      </div>
+      <div class="bar"><div id="barFill"></div></div>
+      <div class="grid">
+        <div class="stat"><span>미납 벌금</span><b id="debtText">0원</b></div>
+        <div class="stat"><span>출금 문</span><b id="doorText">-</b></div>
+        <div class="stat"><span>스탠드</span><b id="lampText">-</b></div>
+      </div>
+
+      <label for="inpGoal">목표 금액 (500원 단위)</label>
+      <div class="row">
+        <input id="inpGoal" type="number" min="500" step="500" value="10000">
+        <button id="btnGoal">설정</button>
+      </div>
+      <p id="errGoal" class="field-err"></p>
+
+      <div class="row">
+        <button id="btnCoin">동전 수동 추가</button>
+        <button id="btnOpen" class="danger">비상 출금</button>
+        <button id="btnReset">저축 0원으로</button>
+      </div>
+    </section>
+
+    <!-- 수면 환경 -->
+    <section class="card">
+      <h2>수면 환경</h2>
+      <div class="grid two">
+        <div class="stat"><span>온도</span><b id="tempText">-</b></div>
+        <div class="stat"><span>습도</span><b id="humText">-</b></div>
+      </div>
+      <canvas id="envChart" width="600" height="220"></canvas>
+      <p class="hint"><span class="dot t"></span>온도(℃) <span class="dot h"></span>습도(%) · 1분마다 기록</p>
+      <p id="envAdvice" class="hint"></p>
+    </section>
+
+    <!-- 기상 기록 -->
+    <section class="card">
+      <h2>기상 · 벌금 기록</h2>
+      <ul id="log"></ul>
+      <details>
+        <summary>고급 (센서 보정 / 스탠드 / 게이지 / 직접 명령)</summary>
+        <div class="row">
+          <button id="btnCal">동전 센서 보정</button>
+          <button id="btnLampOn">스탠드 켜기</button>
+          <button id="btnLampOff">스탠드 끄기</button>
+        </div>
+        <div class="row">
+          <input id="inpGauge" type="number" min="0" max="100" value="50" aria-label="게이지 높이 퍼센트">
+          <button id="btnGauge">게이지 바늘 시험 (%)</button>
+        </div>
+        <p id="errGauge" class="field-err"></p>
+        <div class="row">
+          <input id="inpRaw" type="text" placeholder="예) PING  또는  GOAL,abc">
+          <button id="btnRaw">보내기</button>
+        </div>
+        <p class="hint">&lt; &gt; 는 자동으로 붙어요. 잘못된 명령을 보내서 오류 처리를 확인할 수 있어요.</p>
+      </details>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

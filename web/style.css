@@ -1,0 +1,75 @@
+/* 갓생 저금통 - 레트로 알람시계 느낌 (크림색 + 갈색) */
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+  background: #faf3e3;
+  color: #412402;
+}
+header {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 16px 24px; background: #633806; color: #faeeda; flex-wrap: wrap;
+}
+h1 { font-size: 22px; margin: 0; }
+h1 small { font-size: 14px; font-weight: 400; opacity: .8; margin-left: 8px; }
+h2 { font-size: 17px; margin: 0 0 12px; }
+main {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 16px;
+  max-width: 1000px; margin: 16px auto; padding: 0 16px;
+}
+@media (max-width: 760px) { main { grid-template-columns: 1fr; } }
+.card { background: #fffaf0; border-radius: 16px; padding: 18px; border: 1.5px solid #e8d2a8; }
+
+button {
+  font: inherit; padding: 8px 14px; border-radius: 10px;
+  border: 1px solid #ba7517; background: #fff; color: #633806; cursor: pointer;
+}
+button:hover { background: #faeeda; }
+button:disabled { opacity: .4; cursor: not-allowed; }
+button.primary { background: #ba7517; color: #fff; }
+button.danger  { background: #d85a30; border-color: #993c1d; color: #fff; }
+input { font: inherit; padding: 8px; border-radius: 10px; border: 1px solid #d9c49a; flex: 1; min-width: 0; background: #fff; }
+label { display: block; margin: 14px 0 6px; font-size: 14px; color: #854f0b; }
+.row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+.field-err { color: #a32d2d; font-size: 13px; margin: 4px 0 0; }
+.hint { font-size: 13px; color: #854f0b; margin: 8px 0; }
+details { margin-top: 14px; }
+summary { cursor: pointer; color: #854f0b; font-size: 14px; }
+
+.badge { padding: 4px 10px; border-radius: 99px; font-size: 13px; margin-right: 8px; }
+.badge.off  { background: #5f5e5a; }
+.badge.on   { background: #3b6d11; }
+.badge.lost { background: #ba7517; }
+.warn { max-width: 968px; margin: 12px auto 0; padding: 10px 14px; border-radius: 8px; background: #faeeda; color: #633806; }
+.hidden { display: none; }
+
+.clock {
+  font-size: 52px; font-weight: 700; text-align: center; letter-spacing: 2px;
+  font-variant-numeric: tabular-nums; background: #412402; color: #fac775;
+  border-radius: 14px; padding: 10px 0; margin-bottom: 8px;
+}
+.state-line { text-align: center; font-size: 15px; }
+#btnTest { width: 100%; margin-top: 12px; }
+
+.money { font-size: 30px; font-weight: 700; }
+.money small { font-size: 15px; font-weight: 400; color: #854f0b; }
+.bar { height: 14px; background: #f5e2c0; border-radius: 99px; overflow: hidden; margin: 8px 0 12px; }
+#barFill { height: 100%; width: 0; background: #ef9f27; border-radius: 99px; transition: width .5s; }
+
+.grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.grid.two { grid-template-columns: 1fr 1fr; margin-bottom: 8px; }
+.stat { background: #faeeda; border-radius: 10px; padding: 8px 10px; }
+.stat span { display: block; font-size: 12px; color: #854f0b; }
+.stat b { font-size: 17px; }
+
+canvas { width: 100%; height: auto; background: #fff; border-radius: 10px; border: 1px solid #f0e0c0; }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin: 0 4px 0 8px; }
+.dot.t { background: #d85a30; }
+.dot.h { background: #378add; }
+
+#log { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow-y: auto; font-size: 14px; }
+#log li { padding: 6px 4px; border-bottom: 1px solid #f5e2c0; }
+#log time { color: #ba7517; margin-right: 8px; font-variant-numeric: tabular-nums; }
+#log .bad  { color: #a32d2d; }
+#log .good { color: #3b6d11; }
+#log .sys  { color: #888780; }
