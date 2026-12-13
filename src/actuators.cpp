@@ -6,7 +6,7 @@
 #include "latch.h"
 #include <Adafruit_NeoPixel.h>   // Adafruit NeoPixel 라이브러리
 
-static Adafruit_NeoPixel ring(NUM_PIXELS, PIN_NEOPIXEL, NEO_GRB + NEO_KHZ800);
+static Adafruit_NeoPixel ring(NUM_PIXELS, PIN_NEOPIXEL, NEO_GRBW + NEO_KHZ800);
 static bool lampOn = false;
 
 void actuatorsInit() {
