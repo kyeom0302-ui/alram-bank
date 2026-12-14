@@ -67,7 +67,11 @@ canvas { width: 100%; height: auto; background: #fff; border-radius: 10px; borde
 .dot.t { background: #d85a30; }
 .dot.h { background: #378add; }
 
-#log { list-style: none; margin: 0; padding: 0; max-height: 300px; overflow-y: auto; font-size: 14px; }
+/* 기록 카드 제목 줄: 제목 왼쪽, 지우기 버튼 오른쪽 */
+.log-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.log-head h2 { margin-bottom: 0; }
+.log-head button { padding: 4px 10px; font-size: 13px; }
+#log { list-style: none; margin: 8px 0 0; padding: 0; max-height: 300px; overflow-y: auto; font-size: 14px; }
 #log li { padding: 6px 4px; border-bottom: 1px solid #f5e2c0; }
 #log time { color: #ba7517; margin-right: 8px; font-variant-numeric: tabular-nums; }
 #log .bad  { color: #a32d2d; }

@@ -407,3 +407,9 @@ function addLog(kind, text) {
 }
 
 drawChart();
+
+// 기록 지우기: 화면의 로그 목록만 비운다 (아두이노의 저축액·벌금은 그대로)
+$('btnClearLog').addEventListener('click', () => {
+  $('log').replaceChildren();
+  addLog('sys', '기록을 지웠어요');
+});
