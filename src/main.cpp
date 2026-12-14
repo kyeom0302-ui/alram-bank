@@ -337,6 +337,9 @@ void setup() {
   if (data.saved >= data.goal) { openDoor(); doorLocked = false; }
   else                         { lockDoor(); doorLocked = true; }
   changeState(ST_IDLE);
+  // 켜진 직후에는 링이 켜지고 게이지가 움직이며 상자 안 밝기·전압이 흔들린다.
+  // → 3초 동안 동전 감지를 쉬고, 그 뒤 밝기를 기준값으로 다시 잡는다.
+  coinPause(3000);
 }
 
 // ============================================================
