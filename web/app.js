@@ -4,7 +4,7 @@
 //
 //  통신 설정: 9600 bps, 8N1
 //  패킷: '<' + 내용 + '>'
-//    PC → UNO : <TIME,초> <ALARM,분> <ALARMOFF> <GOAL,원> <TEST> <COIN> <OPEN> <RESET> <CAL> <LAMP,0|1> <GAUGE,0~100> <STATUS> <PING>
+//    PC → UNO : <TIME,초> <ALARM,분> <ALARMOFF> <GOAL,원> <TEST> <COIN> <OPEN> <LOCK> <RESET> <CAL> <LAMP,0|1> <GAUGE,0~100> <STATUS> <PING>
 //    UNO → PC : <ST,...> 상태 / <EV,...> 이벤트 / <OK,...> 성공 / <ERR,...> 오류
 // ============================================================
 
@@ -38,6 +38,7 @@ const ERR_KO = {
   OUT_OF_RANGE: '숫자가 허용 범위를 벗어났어요',
   TOO_LONG: '패킷이 너무 길어요',
   BUSY: '지금은 할 수 없어요 (알람 진행 중)',
+  GOAL_REACHED: '목표를 채운 상태라 문을 열어둬요. 돈을 꺼냈으면 [저축 0원으로]를 눌러주세요',
 };
 
 // ============================================================
@@ -162,7 +163,8 @@ function okText(f) {
     case 'GOAL':     return '목표 금액 ' + won(f[2]) + '원';
     case 'TEST':     return '테스트 알람 시작! (일출 15초 → 알람)';
     case 'COIN':     return '동전 수동 추가';
-    case 'OPEN':     return '비상 출금: 문이 20초 동안 열려요';
+    case 'OPEN':     return '비상 출금: 걸쇠가 풀렸어요. 돈을 꺼내고 문을 닫은 뒤 [잠그기]를 눌러주세요';
+    case 'LOCK':     return '다시 잠갔어요 🔒';
     case 'RESET':    return '저축을 0원으로 초기화했어요';
     case 'CAL':      return '동전 센서 보정 완료 (기준값 ' + f[2] + ')';
     case 'LAMP':     return '스탠드 ' + (f[2] === '1' ? '켬' : '끔');
@@ -220,7 +222,6 @@ function handleEvent(f) {
     case 'LEFT':       addLog('bad', '🚶 미션 중에 자리를 떴어요 → 다시 알람'); break;
     case 'TIMEOUT':    addLog('bad', '😪 미션 중에 1분 동안 반응 없음 → 다시 알람'); break;
     case 'WAKE':       morningReport(+f[2], +f[3]); break;
-    case 'RELOCK':     addLog('sys', '🔒 비상 출금 시간이 끝나 다시 잠겼어요'); break;
     case 'LAMP':       addLog('sys', '스탠드 ' + (f[2] === '1' ? '켬' : '끔') + ' (버튼)'); break;
     default:           addLog('sys', '이벤트: ' + f.slice(1).join(','));
   }
@@ -291,10 +292,13 @@ $('btnCoin').addEventListener('click', () => {
   if (confirm('센서가 놓친 동전을 500원 추가할까요? (정직하게!)')) sendCommand('COIN');
 });
 $('btnOpen').addEventListener('click', () => {
-  if (confirm('목표를 못 채웠는데 비상 출금할까요? 문이 20초 동안 열려요.')) sendCommand('OPEN');
+  if (confirm('목표를 못 채웠는데 비상 출금할까요? 걸쇠가 풀려요.')) sendCommand('OPEN');
+});
+$('btnLock').addEventListener('click', () => {
+  if (confirm('출금 문을 닫았나요? 닫지 않고 잠그면 문이 안 닫혀요.')) sendCommand('LOCK');
 });
 $('btnReset').addEventListener('click', () => {
-  if (confirm('돈을 꺼냈나요? 저축 금액을 0원으로 초기화해요.')) sendCommand('RESET');
+  if (confirm('돈을 꺼내고 문을 닫았나요? 저축을 0원으로 하고 다시 잠가요.')) sendCommand('RESET');
 });
 $('btnCal').addEventListener('click', () => {
   if (confirm('동전이 지나가지 않는 상태에서 보정하세요. 진행할까요?')) sendCommand('CAL');
