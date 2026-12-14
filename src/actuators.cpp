@@ -5,8 +5,9 @@
 #include "config.h"
 #include "latch.h"
 #include <Adafruit_NeoPixel.h>   // Adafruit NeoPixel 라이브러리
+#include <string.h>              // memcmp, memcpy
 
-static Adafruit_NeoPixel ring(NUM_PIXELS, PIN_NEOPIXEL, NEO_GRBW + NEO_KHZ800);
+static Adafruit_NeoPixel ring(NUM_PIXELS, PIN_NEOPIXEL, NEO_GRBW + NEO_KHZ800);  // 키트 링 = RGBW (LED 하나에 4바이트)
 static bool lampOn = false;
 
 void actuatorsInit() {
@@ -117,6 +118,17 @@ void buzzerUpdate() {
 //  ring.setPixelColor(번호, 색)로 칠하고 ring.show()로 실제 전송.
 // ============================================================
 
+// ring.show()는 데이터를 보내는 동안(약 0.6ms) 인터럽트를 전부 끈다.
+// 그 사이 tone()의 Timer2 인터럽트가 멈춰서 부저 소리가 "드르륵" 끊긴다.
+// → 색이 실제로 바뀌었을 때만 보내서 show() 횟수를 줄인다.
+static uint8_t lastPixels[NUM_PIXELS * 4];
+static void showRing() {
+  uint8_t* px = ring.getPixels();
+  if (memcmp(px, lastPixels, sizeof(lastPixels)) == 0) return;   // 바뀐 게 없으면 안 보냄
+  memcpy(lastPixels, px, sizeof(lastPixels));
+  ring.show();
+}
+
 // 밝기(0~255)를 적용한 색 만들기. MAX_BRIGHTNESS를 넘지 않게 한 번 더 줄인다.
 static uint32_t scaled(uint8_t r, uint8_t g, uint8_t b, uint8_t brightness) {
   uint16_t k = (uint16_t)brightness * MAX_BRIGHTNESS / 255;
@@ -136,10 +148,10 @@ void ringIdle(long saved, long goal, long debt, uint8_t brightness) {
     uint32_t c;
     if (i >= NUM_PIXELS - red)  c = scaled(255, 0, 0, brightness);
     else if (i < lit)           c = scaled(255, 160, 0, brightness);
-    else                        c = scaled(30, 20, 10, brightness);    // 빈 칸은 아주 은은한 무드등
+    else                        c = scaled(60, 35, 10, brightness);    // 빈 칸은 은은한 주황 무드등
     ring.setPixelColor(i, c);
   }
-  ring.show();
+  showRing();
 }
 
 void ringSunrise(float t) {
@@ -151,13 +163,13 @@ void ringSunrise(float t) {
   uint8_t b = 120 * t * t;
   uint8_t brightness = 5 + 250 * t;
   ring.fill(scaled(r, g, b, brightness));
-  ring.show();
+  showRing();
 }
 
 void ringAlarm(unsigned long now) {
   bool on = (now / 300) % 2 == 0;        // 0.3초마다 번쩍
   ring.fill(on ? scaled(255, 230, 180, 255) : scaled(255, 80, 0, 120));
-  ring.show();
+  showRing();
 }
 
 void ringStanding(float t) {
@@ -165,7 +177,7 @@ void ringStanding(float t) {
   for (uint8_t i = 0; i < NUM_PIXELS; i++) {
     ring.setPixelColor(i, i < lit ? scaled(0, 200, 255, 200) : scaled(255, 80, 0, 60));
   }
-  ring.show();
+  showRing();
 }
 
 void ringMission(uint8_t target, uint8_t cursor) {
@@ -176,7 +188,7 @@ void ringMission(uint8_t target, uint8_t cursor) {
   } else {
     ring.setPixelColor(cursor, scaled(0, 80, 255, 255));        // 내 다이얼 = 파랑
   }
-  ring.show();
+  showRing();
 }
 
 void ringCelebrate(unsigned long now) {
@@ -187,10 +199,10 @@ void ringCelebrate(unsigned long now) {
     uint16_t hue = offset + (uint32_t)i * 65536L / NUM_PIXELS;
     ring.setPixelColor(i, ring.ColorHSV(hue, 255, k));
   }
-  ring.show();
+  showRing();
 }
 
 void ringOff() {
   ring.clear();
-  ring.show();
+  showRing();
 }
