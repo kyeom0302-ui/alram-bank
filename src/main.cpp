@@ -198,16 +198,23 @@ static void startSnooze() {
   sendEvent2(F("SNOOZE"), snoozeCount, data.debt);
 }
 
+// 다이얼 값(0~1023) → 링 LED 번호(0~NUM_PIXELS-1)
+// 가변저항은 끝까지 돌려도 0이나 1023이 정확히 안 나오는 경우가 많아서
+// 양 끝 30만큼은 여유를 두고 나눈다 (그래야 첫 칸/마지막 칸도 닿는다)
+static uint8_t potCursor() {
+  long v = constrain(readPot(), 30, 990);
+  return (v - 30) * NUM_PIXELS / (990 - 30 + 1);
+}
+
 // 새 목표 위치 고르기: 지금 다이얼 위치에서 최소 4칸 떨어진 곳 (바로 맞히지 못하게)
+// 다이얼은 한 바퀴 돌지 않으니(끝에서 끝) 거리도 직선 거리로 잰다.
+// 맨 처음/맨 끝 칸은 목표로 안 고른다 (손으로 맞추기 가장 어려운 칸)
 static void newMissionTarget() {
-  uint8_t cursor = (long)readPot() * NUM_PIXELS / 1024;
+  uint8_t cursor = potCursor();
   uint8_t t;
-  int diff;
   do {
-    t = random(NUM_PIXELS);
-    diff = abs((int)t - (int)cursor);
-    if (diff > NUM_PIXELS / 2) diff = NUM_PIXELS - diff;   // 링은 원형이라 반대쪽으로 돈 거리
-  } while (diff < 4);
+    t = random(1, NUM_PIXELS - 1);
+  } while (abs((int)t - (int)cursor) < 4);
   missionTarget = t;
 }
 
@@ -478,7 +485,7 @@ void loop() {
 
       if (alarmBtn) {
         missionInputMs = now;
-        uint8_t cursor = (long)readPot() * NUM_PIXELS / 1024;
+        uint8_t cursor = potCursor();
         if (cursor == missionTarget) {       // 정답
           missionRound++;
           sendEventNum(F("MISSION_OK"), missionRound);
@@ -535,7 +542,7 @@ void loop() {
         ringSunrise(0.3);                    // 은은한 주황 (아직 끝난 거 아님)
         break;
       case ST_MISSION: {
-        uint8_t cursor = (long)readPot() * NUM_PIXELS / 1024;
+        uint8_t cursor = potCursor();
         ringMission(missionTarget, cursor);
         break;
       }
