@@ -53,6 +53,8 @@ int getCoinBaseline() {
   return coinBaseline;
 }
 
+static unsigned long lastBaselineMs = 0;   // 기준값을 마지막으로 갱신한 시각
+
 bool checkCoin() {
   int raw = analogRead(PIN_LDR);
   int blockLevel = (long)coinBaseline * COIN_BLOCK_PERCENT / 100;
@@ -63,10 +65,12 @@ bool checkCoin() {
     if (raw < blockLevel) {          // 빛이 가려지기 시작
       blocked = true;
       blockStartMs = now;
-    } else {
-      // 가려지지 않았을 때는 기준값을 아주 천천히 따라간다.
+    } else if (now - lastBaselineMs >= 200) {
+      // 가려지지 않았을 때는 기준값을 아주 천천히 따라간다. (0.2초마다 1/16씩 → 약 3초)
       // (방 밝기나 LED 밝기가 조금씩 변해도 자동으로 맞춰짐)
-      coinBaseline = (coinBaseline * 31L + raw) / 32;
+      // 주의: 매 loop마다 따라가면 기준값이 동전 그림자를 같이 따라 내려가서 감지를 못 한다!
+      lastBaselineMs = now;
+      coinBaseline = (coinBaseline * 15L + raw) / 16;
     }
     return false;
   }
