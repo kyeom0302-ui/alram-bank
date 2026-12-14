@@ -68,7 +68,7 @@ const long MAX_GOAL     = 1000000;
 // ---------------- 기상 확인 (초음파) ----------------
 const int           STAND_MIN_CM     = 20;    // 이 거리 사이에 있어야 "서 있음"
 const int           STAND_MAX_CM     = 80;
-const unsigned long STAND_CONFIRM_MS = 5000;  // 5초 동안 계속 서 있어야 인정
+const unsigned long STAND_CONFIRM_MS = 8000;  // 5초 동안 계속 서 있어야 인정
 const unsigned long LEAVE_CONFIRM_MS = 5000;  // 미션 중 5초 이상 자리를 뜨면 다시 알람
 
 // ---------------- 다이얼 미션 ----------------
@@ -77,9 +77,9 @@ const unsigned long MISSION_TIMEOUT_MS = 60000;   // 1분 동안 아무것도 �
 
 // ---------------- 동전 감지 (LED + 조도센서) ----------------
 // 평소 밝기(기준값)의 몇 % 아래로 떨어지면 동전이 빛을 가렸다고 본다.
-const uint8_t       COIN_BLOCK_PERCENT   = 80;   // 기준의 80% 미만 → 가려짐 (조도센서가 느려서 넉넉하게)
+const uint8_t       COIN_BLOCK_PERCENT   = 75;   // 기준의 80% 미만 → 가려짐 (조도센서가 느려서 넉넉하게)
 const uint8_t       COIN_CLEAR_PERCENT   = 90;   // 기준의 90% 초과 → 다시 밝아짐
-const unsigned long COIN_MIN_BLOCK_MS    = 5;    // 이보다 짧게 가려진 건 노이즈
+const unsigned long COIN_MIN_BLOCK_MS    = 20;    // 이보다 짧게 가려진 건 노이즈
 const unsigned long COIN_MAX_BLOCK_MS    = 2000; // 이보다 오래 가려지면 동전이 아니라 막힘
 
 // ---------------- 릴레이 ----------------
