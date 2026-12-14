@@ -24,11 +24,15 @@ static void    savePos(uint8_t p) { EEPROM.update(LATCH_EE_ADDR, p); }
 
 static bool moving = false;
 static unsigned long moveStartMs = 0;
+static unsigned long moveDurMs   = 0;   // 이번에 돌릴 시간
 
+// 멈출 때는 "브레이크"(IN1=IN2=HIGH)를 건다.
+// 그냥 전원만 끊으면(IN1=IN2=LOW) 관성으로 조금 더 돌아서, 반복할수록 팔 위치가 한쪽으로 밀린다.
+// 브레이크를 걸면 바로 서고, 멈춰 있는 동안에도 팔이 쉽게 안 돌아간다. (TB6612 short brake)
 static void motorStop() {
-  digitalWrite(PIN_MOTOR_IN1, LOW);
-  digitalWrite(PIN_MOTOR_IN2, LOW);
-  analogWrite(PIN_MOTOR_PWM, 0);
+  digitalWrite(PIN_MOTOR_IN1, HIGH);
+  digitalWrite(PIN_MOTOR_IN2, HIGH);
+  analogWrite(PIN_MOTOR_PWM, 255);
 }
 
 void latchInit() {
@@ -43,9 +47,9 @@ void latchInit() {
 }
 
 void latchLock() {
-  if (savedPos() == POS_LOCKED) return;   // 이미 잠긴 위치면 안 돌림
   savePos(POS_LOCKED);
-  coinPause(LATCH_MOVE_MS + 400);         // 모터 도는 동안 동전 감지 멈춤
+  moveDurMs = LATCH_LOCK_MS;
+  coinPause(moveDurMs + 400);             // 모터 도는 동안 동전 감지 멈춤
   digitalWrite(PIN_MOTOR_IN1, HIGH);
   digitalWrite(PIN_MOTOR_IN2, LOW);
   analogWrite(PIN_MOTOR_PWM, LATCH_SPEED);
@@ -54,9 +58,9 @@ void latchLock() {
 }
 
 void latchOpen() {
-  if (savedPos() == POS_OPEN) return;     // 이미 열린 위치면 안 돌림
   savePos(POS_OPEN);
-  coinPause(LATCH_MOVE_MS + 400);         // 모터 도는 동안 동전 감지 멈춤
+  moveDurMs = LATCH_OPEN_MS;
+  coinPause(moveDurMs + 400);             // 모터 도는 동안 동전 감지 멈춤
   digitalWrite(PIN_MOTOR_IN1, LOW);
   digitalWrite(PIN_MOTOR_IN2, HIGH);
   analogWrite(PIN_MOTOR_PWM, LATCH_SPEED);
@@ -64,8 +68,16 @@ void latchOpen() {
   moveStartMs = millis();
 }
 
+// 켤 때만 사용: EEPROM에 기억된 위치와 원하는 위치가 다를 때만 돌린다.
+// (웹 연결할 때마다 UNO가 리셋되는데, 이미 잠긴 걸쇠를 또 돌리면 넘어가 버리기 때문)
+void latchBoot(bool wantLocked) {
+  uint8_t p = savedPos();
+  if (wantLocked && p != POS_LOCKED) latchLock();
+  else if (!wantLocked && p != POS_OPEN) latchOpen();
+}
+
 void latchUpdate() {
-  if (moving && millis() - moveStartMs >= LATCH_MOVE_MS) {
+  if (moving && millis() - moveStartMs >= moveDurMs) {
     motorStop();
     moving = false;
   }

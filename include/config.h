@@ -44,8 +44,11 @@ const unsigned long GAUGE_STEP_MS    = 12;    // 1도 움직이는 간격 (바�
 // 잠그는 방향이 반대면 TB6612의 AO1, AO2 선을 바꿔 꽂는다.
 // ※ 잠긴 상태에서는 문을 닫을 수 없다 (고리가 팔에 걸림). 그래서 문은 열어둔 채로 두고,
 //   문을 닫은 다음 웹 [잠그기]나 [저축 0원으로]를 눌러 잠근다.
-const uint8_t       LATCH_SPEED   = 150;     // 0~255, PWM 듀티
-const unsigned long LATCH_MOVE_MS = 600;     // 한 번 잠그거나 열 때 모터를 돌리는 시간
+const uint8_t       LATCH_SPEED   = 200;     // 0~255, PWM 듀티
+const unsigned long LATCH_LOCK_MS = 750;     // 잠글 때 모터를 돌리는 시간 (ms)
+const unsigned long LATCH_OPEN_MS = 750;     // 열 때 모터를 돌리는 시간 (ms)
+// 멈출 때 브레이크를 걸어서 관성으로 더 돌지 않으므로, 예전(600)보다 조금 길게.
+// 반복할수록 팔이 한쪽으로 밀리면: 더 많이 가는 쪽 시간을 20~50ms씩 줄인다.
 
 // ---------------- 알람 ----------------
 const long SUNRISE_SEC      = 600;    // 알람 10분 전부터 일출 조명
