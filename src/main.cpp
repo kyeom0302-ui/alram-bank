@@ -61,6 +61,10 @@ static unsigned long snoozeEndMs  = 0;
 // ---------------- 기상 확인 / 미션 ----------------
 static int  distanceCm    = -1;     // -1 = 지금은 측정 안 함
 static unsigned long standSinceMs = 0;   // 서 있기 시작한 시각 (0 = 안 서 있음)
+static unsigned long gaugeHoldUntil = 0;   // 이 시각까지 게이지·링·팡파레를 잠깐 멈춤 (걸쇠 모터에 전원 양보)
+static bool goalCelebrate = false;   // 걸쇠가 다 열린 뒤 팡파레 울리기
+static unsigned long lastStandSeenMs = 0; // 마지막으로 "서 있음"이 측정된 시각
+const unsigned long STAND_GRACE_MS = 1000; // 초음파가 잠깐 튀어도 1초까지는 서 있는 걸로 봐줌
 static unsigned long leaveSinceMs = 0;   // 미션 중 자리를 뜬 시각
 static uint8_t missionRound  = 0;
 static uint8_t missionTarget = 0;
@@ -90,6 +94,9 @@ static const __FlashStringHelper* stateName(State s) {
 }
 
 static void changeState(State next) {
+  // 대기 상태로 돌아올 때: 알람 중 번쩍이던 링 불빛이 사라지며 상자 안 밝기가 바뀌므로
+  // 1.5초 쉬었다가 그때 밝기를 동전 센서 기준값으로 다시 잡는다.
+  if (next == ST_IDLE && state != ST_IDLE) coinPause(1500);
   state = next;
   stateStartMs = millis();
 }
@@ -142,14 +149,22 @@ static void handleCoin() {
   saveData(data);
 
   sendEvent2(F("COIN"), data.saved, data.debt);
-  updateGauge();                         // 게이지 바늘 움직이기
   if (wasBelowGoal && data.saved >= data.goal) {
-    playGoal();                          // 목표 달성 팡파레!
+    // 목표 달성: 걸쇠부터 연다.
+    // 걸쇠 모터와 서보(게이지)가 같은 어댑터 전원을 쓰기 때문에, 동시에 움직이면
+    // 전압이 떨어져 모터 힘이 약해지고 덜 열린다. → 모터가 다 돌 때까지 게이지는 기다린다.
+    // 걸쇠는 [비상 출금]과 똑같이 "모터 혼자" 움직일 때 확실히 열리므로,
+    // 모터가 도는 동안은 게이지·링·팡파레를 모두 잠깐 미뤘다가 그 뒤에 시작한다.
+    updateDoor();
+    gaugeHoldUntil = millis() + LATCH_OPEN_MS + 300;
+    goalCelebrate = true;
+    updateGauge();
     sendEventNum(F("GOAL"), data.saved);
   } else {
+    updateGauge();                       // 게이지 바늘 움직이기
     playCoin();
+    updateDoor();
   }
-  updateDoor();
 }
 
 // ============================================================
@@ -353,7 +368,13 @@ void loop() {
   if (cmd.type != CMD_NONE) handleCommand(cmd);
 
   // 동전은 언제든 들어올 수 있으니 매 loop마다 확인 (빠르게 지나가니까!)
-  if (checkCoin()) handleCoin();
+  // 동전 감지는 대기(IDLE) 상태에서만 한다.
+  // 알람·해돋이·미션 중에는 링이 밝게 번쩍여서 그 불빛이 상자 안 조도센서까지 들어와
+  // 가짜 동전으로 잘못 셀 수 있기 때문. (벌금은 알람이 끝난 뒤 동전으로 갚으면 된다)
+  // 문이 열려 있는 동안(목표 달성·비상 출금)은 돈을 꺼내는 중이라 동전을 세지 않는다.
+  if (state == ST_IDLE && doorLocked) {
+    if (checkCoin()) handleCoin();
+  }
 
   // 초음파는 알람 중일 때만 잰다 (재는 동안 최대 25ms 멈추기 때문에 평소엔 생략)
   bool needDistance = (state == ST_RINGING || state == ST_MISSION);
@@ -410,10 +431,14 @@ void loop() {
       if (snoozeBtn) { startSnooze(); break; }
 
       // 저금통 앞에 5초 연속 서 있으면 미션 시작
+      // 초음파는 가끔 한두 번씩 엉뚱한 값(측정 실패)이 나온다.
+      // 한 번 튄 값 때문에 5초를 처음부터 다시 세면 미션 시작이 너무 어려우므로,
+      // 1초 넘게 계속 "안 서 있음"일 때만 처음부터 다시 센다.
       if (isStanding()) {
+        lastStandSeenMs = now;
         if (standSinceMs == 0) standSinceMs = now;
         if (now - standSinceMs >= STAND_CONFIRM_MS) { startMission(); break; }
-      } else {
+      } else if (standSinceMs != 0 && now - lastStandSeenMs > STAND_GRACE_MS) {
         standSinceMs = 0;
       }
 
@@ -478,12 +503,20 @@ void loop() {
   // ---------- 5. 출력 갱신 ----------
   buzzerUpdate();
 
-  gaugeUpdate();                         // 게이지 바늘 천천히 이동
+  bool holdForLatch = (long)(now - gaugeHoldUntil) < 0;   // 목표 달성 직후 걸쇠가 도는 중
+  if (!holdForLatch) gaugeUpdate();
+  if (!holdForLatch && goalCelebrate) {
+    goalCelebrate = false;
+    playGoal();                          // 목표 달성 팡파레!
+    // 링이 한꺼번에 금색으로 밝아지고 게이지가 움직이면 그 불빛·전압 변화가
+    // 조도센서에 들어가 동전 하나가 더 들어간 것처럼 보인다 → 2.5초 동안 동전 감지 쉬기
+    coinPause(2500);
+  }
   latchUpdate();                         // 걸쇠 모터 시간 지나면 멈춤
 
   // 소리가 나는 동안은 링을 천천히(0.25초마다) 갱신해서 부저 소리가 끊기지 않게 한다
   unsigned long ringInterval = isSoundPlaying() ? 250 : RING_UPDATE_MS;
-  if (now - lastRingMs >= ringInterval) {
+  if (!holdForLatch && now - lastRingMs >= ringInterval) {
     lastRingMs = now;
     switch (state) {
       case ST_IDLE: {
