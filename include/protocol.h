@@ -18,7 +18,8 @@ enum CommandType {
   CMD_GOAL,       // <GOAL,원>       목표 금액 (500원 단위)
   CMD_TEST,       // <TEST>          시연용: 지금 바로 일출 → 알람 시작
   CMD_COIN,       // <COIN>          동전 수동 추가 (센서가 놓쳤을 때)
-  CMD_OPEN,       // <OPEN>          비상 출금 (문을 잠깐 열기)
+  CMD_OPEN,       // <OPEN>          비상 출금 (잠그기 전까지 열어둠)
+  CMD_LOCK,       // <LOCK>          문 닫은 뒤 다시 잠그기
   CMD_RESET,      // <RESET>         저축 0원으로 (돈을 꺼낸 뒤)
   CMD_CAL,        // <CAL>           동전 감지 센서 기준 다시 잡기
   CMD_LAMP,       // <LAMP,0 또는 1> 스탠드 끄기/켜기

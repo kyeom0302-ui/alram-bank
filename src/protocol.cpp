@@ -51,6 +51,7 @@ static const CommandSpec SPECS[] = {
   { "TEST",     CMD_TEST,     false, 0, 0 },
   { "COIN",     CMD_COIN,     false, 0, 0 },
   { "OPEN",     CMD_OPEN,     false, 0, 0 },
+  { "LOCK",     CMD_LOCK,     false, 0, 0 },
   { "RESET",    CMD_RESET,    false, 0, 0 },
   { "CAL",      CMD_CAL,      false, 0, 0 },
   { "LAMP",     CMD_LAMP,     true,  0, 1 },

@@ -67,7 +67,7 @@ static uint8_t missionTarget = 0;
 static unsigned long missionInputMs = 0; // 마지막으로 버튼을 누른 시각
 
 // ---------------- 출금 문 ----------------
-static unsigned long emergencyOpenUntilMs = 0;   // 비상 출금으로 열어둔 마감 시각 (0 = 아님)
+static bool emergencyOpen = false;     // 비상 출금으로 열어둔 상태인지 (LOCK 명령으로 해제)
 static bool doorLocked = true;
 
 // ---------------- 주기 관리 ----------------
@@ -111,7 +111,7 @@ static bool isStanding() {
 
 // 목표를 채웠거나 비상 출금 중이면 문을 열고, 아니면 잠근다.
 static void updateDoor() {
-  bool shouldOpen = (data.saved >= data.goal) || (emergencyOpenUntilMs != 0);
+  bool shouldOpen = (data.saved >= data.goal) || emergencyOpen;
   if (shouldOpen && doorLocked)       { openDoor(); doorLocked = false; }
   else if (!shouldOpen && !doorLocked) { lockDoor(); doorLocked = true; }
 }
@@ -274,14 +274,22 @@ static void handleCommand(const Command& cmd) {
       handleCoin();
       break;
 
-    case CMD_OPEN:
-      emergencyOpenUntilMs = millis() + EMERGENCY_OPEN_MS;
+    case CMD_OPEN:                       // 비상 출금: [잠그기]를 누를 때까지 열어둠
+      emergencyOpen = true;
       updateDoor();
       sendOk(F("OPEN"));
       break;
 
+    case CMD_LOCK:                       // 문을 닫은 뒤 다시 잠그기
+      emergencyOpen = false;
+      updateDoor();
+      if (doorLocked) sendOk(F("LOCK"));
+      else            sendErr(F("GOAL_REACHED"));   // 목표를 채운 상태라 열어둠
+      break;
+
     case CMD_RESET:
       data.saved = 0;
+      emergencyOpen = false;             // 돈을 꺼내고 문을 닫았으면 다시 잠금
       saveData(data);
       updateDoor();
       updateGauge();                     // 바늘 0으로
@@ -324,9 +332,10 @@ void setup() {
   loadData(data);        // EEPROM에서 저축 기록 불러오기
   long pct = data.saved * 100 / data.goal;
   gaugeInit(pct > 100 ? 100 : pct);   // 게이지 바늘을 저축 위치로
-  lockDoor();            // 일단 잠그고
-  doorLocked = true;
-  updateDoor();          // 이미 목표를 채운 상태면 열기
+  // 켤 때: 목표를 채운 상태면 열고, 아니면 잠근다.
+  // (걸쇠는 EEPROM에 위치를 기억해서, 이미 그 위치면 모터를 돌리지 않는다)
+  if (data.saved >= data.goal) { openDoor(); doorLocked = false; }
+  else                         { lockDoor(); doorLocked = true; }
   changeState(ST_IDLE);
 }
 
@@ -372,13 +381,6 @@ void loop() {
     }
   }
   if (secs > 0) reportStatus();              // 1초마다 PC에 상태 전송
-
-  // 비상 출금 시간이 끝나면 다시 잠그기
-  if (emergencyOpenUntilMs != 0 && now > emergencyOpenUntilMs) {
-    emergencyOpenUntilMs = 0;
-    updateDoor();
-    sendEvent(F("RELOCK"));
-  }
 
   // ---------- 3. 버튼 ----------
   bool alarmBtn  = takeAlarmPressed();
@@ -476,11 +478,13 @@ void loop() {
   gaugeUpdate();                         // 게이지 바늘 천천히 이동
   latchUpdate();                         // 걸쇠 모터 시간 지나면 멈춤
 
-  if (now - lastRingMs >= RING_UPDATE_MS) {
+  // 소리가 나는 동안은 링을 천천히(0.25초마다) 갱신해서 부저 소리가 끊기지 않게 한다
+  unsigned long ringInterval = isSoundPlaying() ? 250 : RING_UPDATE_MS;
+  if (now - lastRingMs >= ringInterval) {
     lastRingMs = now;
     switch (state) {
       case ST_IDLE: {
-        uint8_t brightness = (long)readPot() * 255 / 1023;     // 다이얼 = 무드등 밝기
+        uint8_t brightness = 80 + (long)(readPot() >> 4) * 175 / 63;  // 다이얼 = 무드등 밝기 (최소 80: 너무 어두워 꺼진 것처럼 보이지 않게)
         ringIdle(data.saved, data.goal, data.debt, brightness);
         break;
       }
