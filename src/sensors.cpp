@@ -54,12 +54,31 @@ int getCoinBaseline() {
 }
 
 static unsigned long lastBaselineMs = 0;   // 기준값을 마지막으로 갱신한 시각
+static unsigned long ignoreUntilMs  = 0;   // 이 시각까지 동전 감지 안 함
+static bool          rebaseAfterPause = false;
+
+// 릴레이(스탠드)나 걸쇠 모터가 움직이면 전압이 잠깐 흔들리고,
+// 스탠드 불빛이 상자 안으로 새어 들어와 조도센서 값이 바뀔 수 있다.
+// → 그동안은 동전 감지를 멈추고, 끝나면 그때 밝기를 새 기준값으로 잡는다.
+void coinPause(unsigned int ms) {
+  ignoreUntilMs = millis() + ms;
+  rebaseAfterPause = true;
+  blocked = false;
+}
 
 bool checkCoin() {
   int raw = analogRead(PIN_LDR);
   int blockLevel = (long)coinBaseline * COIN_BLOCK_PERCENT / 100;
   int clearLevel = (long)coinBaseline * COIN_CLEAR_PERCENT / 100;
   unsigned long now = millis();
+
+  if ((long)(ignoreUntilMs - now) > 0) return false;   // 멈춤 시간 중
+  if (rebaseAfterPause) {                               // 멈춤이 끝난 직후: 지금 밝기를 기준으로
+    rebaseAfterPause = false;
+    coinBaseline = raw < 50 ? 50 : raw;
+    lastBaselineMs = now;
+    return false;
+  }
 
   if (!blocked) {
     if (raw < blockLevel) {          // 빛이 가려지기 시작

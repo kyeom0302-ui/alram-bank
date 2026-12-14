@@ -4,6 +4,7 @@
 #include "actuators.h"
 #include "config.h"
 #include "latch.h"
+#include "sensors.h"
 #include <Adafruit_NeoPixel.h>   // Adafruit NeoPixel 라이브러리
 #include <string.h>              // memcmp, memcpy
 
@@ -32,6 +33,7 @@ void openDoor() { latchOpen(); setLockLed(false); }
 
 // ---- 릴레이, LED ----
 void setLamp(bool on) {
+  if (on != lampOn) coinPause(600);   // 릴레이 딸깍 → 전압·불빛 흔들림 무시
   lampOn = on;
   bool level = RELAY_ACTIVE_HIGH ? on : !on;
   digitalWrite(PIN_RELAY, level ? HIGH : LOW);

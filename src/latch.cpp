@@ -10,6 +10,7 @@
 // ============================================================
 #include "latch.h"
 #include "config.h"
+#include "sensors.h"
 #include <EEPROM.h>
 
 // 걸쇠 팔이 지금 어느 쪽에 있는지 EEPROM에 기억한다.
@@ -44,6 +45,7 @@ void latchInit() {
 void latchLock() {
   if (savedPos() == POS_LOCKED) return;   // 이미 잠긴 위치면 안 돌림
   savePos(POS_LOCKED);
+  coinPause(LATCH_MOVE_MS + 400);         // 모터 도는 동안 동전 감지 멈춤
   digitalWrite(PIN_MOTOR_IN1, HIGH);
   digitalWrite(PIN_MOTOR_IN2, LOW);
   analogWrite(PIN_MOTOR_PWM, LATCH_SPEED);
@@ -54,6 +56,7 @@ void latchLock() {
 void latchOpen() {
   if (savedPos() == POS_OPEN) return;     // 이미 열린 위치면 안 돌림
   savePos(POS_OPEN);
+  coinPause(LATCH_MOVE_MS + 400);         // 모터 도는 동안 동전 감지 멈춤
   digitalWrite(PIN_MOTOR_IN1, LOW);
   digitalWrite(PIN_MOTOR_IN2, HIGH);
   analogWrite(PIN_MOTOR_PWM, LATCH_SPEED);
