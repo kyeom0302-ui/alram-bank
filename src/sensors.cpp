@@ -67,7 +67,8 @@ void coinPause(unsigned int ms) {
 }
 
 bool checkCoin() {
-  int raw = analogRead(PIN_LDR);
+  // 4번 읽어 평균 → 전원·불빛 잡음으로 값이 한 번씩 튀는 걸 줄인다
+  int raw = (analogRead(PIN_LDR) + analogRead(PIN_LDR) + analogRead(PIN_LDR) + analogRead(PIN_LDR)) / 4;
   int blockLevel = (long)coinBaseline * COIN_BLOCK_PERCENT / 100;
   int clearLevel = (long)coinBaseline * COIN_CLEAR_PERCENT / 100;
   unsigned long now = millis();
@@ -99,7 +100,13 @@ bool checkCoin() {
     blocked = false;
     unsigned long dur = now - blockStartMs;
     // 너무 짧으면 노이즈, 너무 길면 동전이 아니라 뭔가 막혀 있던 것
-    return (dur >= COIN_MIN_BLOCK_MS && dur <= COIN_MAX_BLOCK_MS);
+    if (dur >= COIN_MIN_BLOCK_MS && dur <= COIN_MAX_BLOCK_MS) {
+      // 동전 하나를 셌으면 0.6초 동안은 다시 세지 않는다.
+      // (동전이 굴러가다 튀거나, 구멍으로 떨어지며 그림자가 한 번 더 생겨서 두 번 세는 것 방지)
+      coinPause(600);
+      return true;
+    }
+    return false;
   }
   return false;
 }
