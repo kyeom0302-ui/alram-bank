@@ -42,9 +42,10 @@ const unsigned long GAUGE_STEP_MS    = 12;    // 1도 움직이는 간격 (바�
 // 모터 축에 붙인 막대(걸쇠 팔)를 정해진 시간만큼 돌려 잠그고 연다.
 // 팔은 멈춤 블록에 닿아서 멈추므로 정확한 위치를 몰라도 된다.
 // 잠그는 방향이 반대면 TB6612의 AO1, AO2 선을 바꿔 꽂는다.
+// ※ 잠긴 상태에서는 문을 닫을 수 없다 (고리가 팔에 걸림). 그래서 문은 열어둔 채로 두고,
+//   문을 닫은 다음 웹 [잠그기]나 [저축 0원으로]를 눌러 잠근다.
 const uint8_t       LATCH_SPEED   = 150;     // 0~255, PWM 듀티
-const unsigned long LATCH_MOVE_MS = 500;     // 한 번 잠그거나 열 때 모터를 돌리는 시간
-const unsigned long EMERGENCY_OPEN_MS = 20000;  // 비상 출금 때 열어두는 시간
+const unsigned long LATCH_MOVE_MS = 600;     // 한 번 잠그거나 열 때 모터를 돌리는 시간
 
 // ---------------- 알람 ----------------
 const long SUNRISE_SEC      = 600;    // 알람 10분 전부터 일출 조명
@@ -62,7 +63,7 @@ const long DEFAULT_GOAL = 10000;   // 처음 목표 금액
 const long MAX_GOAL     = 1000000;
 
 // ---------------- 기상 확인 (초음파) ----------------
-const int           STAND_MIN_CM     = 10;    // 이 거리 사이에 있어야 "서 있음"
+const int           STAND_MIN_CM     = 20;    // 이 거리 사이에 있어야 "서 있음"
 const int           STAND_MAX_CM     = 80;
 const unsigned long STAND_CONFIRM_MS = 5000;  // 5초 동안 계속 서 있어야 인정
 const unsigned long LEAVE_CONFIRM_MS = 5000;  // 미션 중 5초 이상 자리를 뜨면 다시 알람
@@ -73,8 +74,8 @@ const unsigned long MISSION_TIMEOUT_MS = 60000;   // 1분 동안 아무것도 �
 
 // ---------------- 동전 감지 (LED + 조도센서) ----------------
 // 평소 밝기(기준값)의 몇 % 아래로 떨어지면 동전이 빛을 가렸다고 본다.
-const uint8_t       COIN_BLOCK_PERCENT   = 80;   // 기준의 60% 미만 → 가려짐
-const uint8_t       COIN_CLEAR_PERCENT   = 90;   // 기준의 80% 초과 → 다시 밝아짐
+const uint8_t       COIN_BLOCK_PERCENT   = 80;   // 기준의 80% 미만 → 가려짐 (조도센서가 느려서 넉넉하게)
+const uint8_t       COIN_CLEAR_PERCENT   = 90;   // 기준의 90% 초과 → 다시 밝아짐
 const unsigned long COIN_MIN_BLOCK_MS    = 5;    // 이보다 짧게 가려진 건 노이즈
 const unsigned long COIN_MAX_BLOCK_MS    = 2000; // 이보다 오래 가려지면 동전이 아니라 막힘
 
