@@ -45,12 +45,16 @@ void buttonsInit() {
 }
 
 // 깃발을 읽고 바로 내리는 동안 ISR이 끼어들지 않게 잠깐 인터럽트를 막는다.
+//
+// 잡음 거르기: 앞판까지 긴 선은 릴레이·모터·NeoPixel이 움직일 때 잡음이 타서
+// 아주 짧은 LOW 펄스(가짜 눌림)가 생길 수 있다. 진짜로 누른 거라면 loop가 확인하는
+// 순간에도 손가락이 아직 버튼을 누르고 있으므로(LOW), 그때 HIGH면 잡음으로 보고 버린다.
 bool takeAlarmPressed() {
   noInterrupts();
   bool pressed = alarmFlag;
   alarmFlag = false;
   interrupts();
-  return pressed;
+  return pressed && digitalRead(PIN_BTN_ALARM) == LOW;
 }
 
 bool takeSnoozePressed() {
@@ -58,5 +62,5 @@ bool takeSnoozePressed() {
   bool pressed = snoozeFlag;
   snoozeFlag = false;
   interrupts();
-  return pressed;
+  return pressed && digitalRead(PIN_BTN_SNOOZE) == LOW;
 }
